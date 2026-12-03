@@ -3,6 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="주식계산기" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
   <title>주식 목표가 · 손절가 계산기</title>
   <style>
     :root {
@@ -279,7 +287,6 @@
       font-size: 0.78rem;
     }
 
-    /* Sticky first column for mobile horizontal swipe */
     th:first-child,
     td:first-child {
       position: sticky;
@@ -482,7 +489,7 @@
   <div class="container">
     <header>
       <h1>📈 주식 목표가 · 손절가 계산기</h1>
-      <span class="badge">오프라인 로컬 저장</span>
+      <span class="badge">PWA 앱 지원</span>
     </header>
 
     <!-- 입력 영역 -->
@@ -578,6 +585,12 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
     const STORAGE_KEY = 'stock_target_watchlist_v1';
     const MAX_ITEMS = 50;
     const TARGET_PCTS = [3, 5, 10, 15, 20, 30];
@@ -606,7 +619,6 @@
       toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
     }
 
-    // KRX 호가 단위 반올림 (통합 호가 기준)
     function roundKrxTick(price) {
       if (price <= 0) return 0;
       let tick = 1;
@@ -621,8 +633,7 @@
     }
 
     function formatPrice(raw, useTick) {
-      const val = useTick ? roundKrxTick(raw) : Math.round(raw);
-      return val;
+      return useTick ? roundKrxTick(raw) : Math.round(raw);
     }
 
     function numFmt(n) {
@@ -730,7 +741,6 @@
         .replace(/"/g, '&quot;');
     }
 
-    // Event bindings
     [stockNameEl, qtyInputEl, basePriceEl, krxTickEl, slRangeEl].forEach(el => {
       el.addEventListener('input', () => {
         renderTable();
@@ -844,7 +854,6 @@
 
     searchInputEl.addEventListener('input', renderWatchlist);
 
-    // JSON 백업 / 복원
     document.getElementById('exportBtn').addEventListener('click', () => {
       const list = loadWatchlist();
       if (list.length === 0) {
@@ -883,7 +892,6 @@
       reader.readAsText(file);
     });
 
-    // Init
     renderTable();
     renderWatchlist();
   </script>
