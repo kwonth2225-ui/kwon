@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>주식 목표가 · 손절가 계산기</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #263348;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --up: #f43f5e;
+      --up-bg: rgba(244, 63, 94, 0.12);
+      --down: #38bdf8;
+      --down-bg: rgba(56, 189, 248, 0.12);
+      --keep: #10b981;
+      --keep-bg: rgba(16, 185, 129, 0.12);
+      --warn: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 16px 14px 48px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    header h1 {
+      font-size: 1.18rem;
+      margin: 0;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--card-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .input-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+    }
+
+    .quick-btns {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 9px;
+      font-family: inherit;
+      font-weight: 600;
+      transition: transform 0.08s, background 0.15s;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-step {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 4px;
+      font-size: 0.8rem;
+    }
+
+    .btn-step:hover {
+      background: #31415a;
+    }
+
+    .options-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .toggle-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.82rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .toggle-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+    }
+
+    .btn-save {
+      background: var(--accent);
+      color: #fff;
+      padding: 9px 14px;
+      font-size: 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-save:hover {
+      background: var(--accent-hover);
+    }
+
+    /* Stop-loss slider control */
+    .sl-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .sl-value {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--down);
+    }
+
+    .sl-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-mini {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      width: 34px;
+      height: 34px;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--down);
+      height: 6px;
+      cursor: pointer;
+    }
+
+    .sl-summary {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: var(--down-bg);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+    }
+
+    .sl-summary strong {
+      color: var(--down);
+      font-size: 0.96rem;
+    }
+
+    /* Swipeable Table */
+    .table-hint {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      min-width: 540px;
+      border-collapse: collapse;
+      text-align: right;
+      font-size: 0.85rem;
+    }
+
+    th, td {
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    thead th {
+      background: #162033;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 0.78rem;
+    }
+
+    /* Sticky first column for mobile horizontal swipe */
+    th:first-child,
+    td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      text-align: left;
+      background: #192438;
+      border-right: 1px solid var(--border);
+    }
+
+    thead th:first-child {
+      background: #131c2e;
+      z-index: 3;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .pct-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--up-bg);
+      color: var(--up);
+      font-weight: 800;
+      font-size: 0.82rem;
+    }
+
+    .price-up {
+      color: var(--up);
+      font-weight: 700;
+    }
+
+    .price-keep {
+      color: var(--keep);
+      font-weight: 700;
+    }
+
+    .price-sl {
+      color: var(--down);
+      font-weight: 700;
+    }
+
+    .sub-val {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    /* Saved Watchlist */
+    .saved-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .saved-header h2 {
+      font-size: 0.98rem;
+      margin: 0;
+    }
+
+    .saved-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 5px 9px;
+      font-size: 0.75rem;
+    }
+
+    .btn-outline:hover {
+      color: var(--text);
+      border-color: var(--muted);
+    }
+
+    .search-box {
+      margin-bottom: 10px;
+    }
+
+    .search-box input {
+      padding: 8px 11px;
+      font-size: 0.85rem;
+      font-weight: 400;
+    }
+
+    .saved-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .saved-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      gap: 10px;
+    }
+
+    .saved-item.active {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.08);
+    }
+
+    .saved-info {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .saved-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .saved-title span.name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .saved-sl-tag {
+      font-size: 0.7rem;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--down-bg);
+      color: var(--down);
+      flex-shrink: 0;
+    }
+
+    .saved-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .saved-meta strong {
+      color: var(--text);
+    }
+
+    .btn-del {
+      background: rgba(244, 63, 94, 0.14);
+      color: var(--up);
+      padding: 6px 9px;
+      font-size: 0.76rem;
+      flex-shrink: 0;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 22px 10px;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      border: 1px solid var(--accent);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 99;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📈 주식 목표가 · 손절가 계산기</h1>
+      <span class="badge">오프라인 로컬 저장</span>
+    </header>
+
+    <!-- 입력 영역 -->
+    <section class="card">
+      <div class="input-grid">
+        <div class="field">
+          <label for="stockName">종목명</label>
+          <input type="text" id="stockName" placeholder="예: 삼성전자" value="삼성전자" />
+        </div>
+        <div class="field">
+          <label for="qtyInput">보유 수량 (주, 선택)</label>
+          <input type="number" id="qtyInput" min="1" step="1" placeholder="1" value="1" />
+        </div>
+        <div class="field full">
+          <label for="basePrice">기준 현재가 (원)</label>
+          <input type="number" id="basePrice" min="1" step="1" placeholder="현재가 입력" value="58000" />
+          <div class="quick-btns">
+            <button type="button" class="btn-step" data-delta="-1000">-1,000원</button>
+            <button type="button" class="btn-step" data-delta="-100">-100원</button>
+            <button type="button" class="btn-step" data-delta="100">+100원</button>
+            <button type="button" class="btn-step" data-delta="1000">+1,000원</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="options-row">
+        <label class="toggle-label">
+          <input type="checkbox" id="krxTickToggle" checked />
+          <span>KRX 호가 단위 반올림</span>
+        </label>
+        <button type="button" class="btn-save" id="saveBtn">💾 종목 저장</button>
+      </div>
+    </section>
+
+    <!-- 손절 비율 조절 영역 -->
+    <section class="card">
+      <div class="sl-header">
+        <label for="slRange">손절 / 고점대비 하락폭 설정 (-0.1% ~ -5.0%)</label>
+        <span class="sl-value" id="slDisplay">-1.5%</span>
+      </div>
+      <div class="sl-controls">
+        <button type="button" class="btn-mini" id="slMinus" aria-label="손절률 감소">-</button>
+        <input type="range" id="slRange" min="0.1" max="5.0" step="0.1" value="1.5" />
+        <button type="button" class="btn-mini" id="slPlus" aria-label="손절률 증가">+</button>
+      </div>
+      <div class="sl-summary">
+        <span>기준가 대비 손절가 (<span id="slPctText">-1.5%</span>)</span>
+        <strong id="baseSlPrice">57,100원 (-900원)</strong>
+      </div>
+    </section>
+
+    <!-- 목표가 & 손절 비교표 -->
+    <section class="card">
+      <div class="table-hint">
+        <span>🎯 목표 수익률별 시뮬레이션</span>
+        <span>👈 표를 옆으로 밀어 확인</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>목표 구간</th>
+              <th>목표 매도가</th>
+              <th>예상 수익금</th>
+              <th id="thTrail">목표가 대비 -1.5%</th>
+              <th id="thBaseSl">기준가 손절 (-1.5%)</th>
+            </tr>
+          </thead>
+          <tbody id="calcBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 관심 종목 보관함 (최대 50개) -->
+    <section class="card">
+      <div class="saved-header">
+        <h2>⭐ 관심 종목 보관함 (<span id="savedCount">0</span>/50)</h2>
+        <div class="saved-actions">
+          <button type="button" class="btn-outline" id="exportBtn">백업</button>
+          <button type="button" class="btn-outline" id="importBtn">복원</button>
+          <input type="file" id="importFile" accept=".json" style="display:none" />
+        </div>
+      </div>
+
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="저장된 종목명 검색..." />
+      </div>
+
+      <div class="saved-list" id="savedList"></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'stock_target_watchlist_v1';
+    const MAX_ITEMS = 50;
+    const TARGET_PCTS = [3, 5, 10, 15, 20, 30];
+
+    const stockNameEl = document.getElementById('stockName');
+    const qtyInputEl = document.getElementById('qtyInput');
+    const basePriceEl = document.getElementById('basePrice');
+    const krxTickEl = document.getElementById('krxTickToggle');
+    const slRangeEl = document.getElementById('slRange');
+    const slDisplayEl = document.getElementById('slDisplay');
+    const slPctTextEl = document.getElementById('slPctText');
+    const baseSlPriceEl = document.getElementById('baseSlPrice');
+    const thTrailEl = document.getElementById('thTrail');
+    const thBaseSlEl = document.getElementById('thBaseSl');
+    const calcBodyEl = document.getElementById('calcBody');
+    const savedCountEl = document.getElementById('savedCount');
+    const savedListEl = document.getElementById('savedList');
+    const searchInputEl = document.getElementById('searchInput');
+    const toastEl = document.getElementById('toast');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    // KRX 호가 단위 반올림 (통합 호가 기준)
+    function roundKrxTick(price) {
+      if (price <= 0) return 0;
+      let tick = 1;
+      if (price < 2000) tick = 1;
+      else if (price < 5000) tick = 5;
+      else if (price < 20000) tick = 10;
+      else if (price < 50000) tick = 50;
+      else if (price < 200000) tick = 100;
+      else if (price < 500000) tick = 500;
+      else tick = 1000;
+      return Math.round(price / tick) * tick;
+    }
+
+    function formatPrice(raw, useTick) {
+      const val = useTick ? roundKrxTick(raw) : Math.round(raw);
+      return val;
+    }
+
+    function numFmt(n) {
+      return Number(n || 0).toLocaleString('ko-KR');
+    }
+
+    function renderTable() {
+      const base = Math.max(0, Number(basePriceEl.value) || 0);
+      const qty = Math.max(1, Math.floor(Number(qtyInputEl.value) || 1));
+      const slPct = parseFloat(slRangeEl.value) || 1.5;
+      const useTick = krxTickEl.checked;
+
+      const slStr = `-${slPct.toFixed(1)}%`;
+      slDisplayEl.textContent = slStr;
+      slPctTextEl.textContent = slStr;
+      thTrailEl.textContent = `목표가 대비 ${slStr}`;
+      thBaseSlEl.textContent = `기준가 손절 (${slStr})`;
+
+      const baseSl = formatPrice(base * (1 - slPct / 100), useTick);
+      const baseSlDiff = (baseSl - base) * qty;
+      baseSlPriceEl.textContent = `${numFmt(baseSl)}원 (${baseSlDiff >= 0 ? '+' : ''}${numFmt(baseSlDiff)}원)`;
+
+      calcBodyEl.innerHTML = TARGET_PCTS.map(pct => {
+        const target = formatPrice(base * (1 + pct / 100), useTick);
+        const profit = (target - base) * qty;
+        const trailStop = formatPrice(target * (1 - slPct / 100), useTick);
+        const trailNetPct = base > 0 ? (((trailStop - base) / base) * 100).toFixed(2) : '0.00';
+
+        return `
+          <tr>
+            <td><span class="pct-pill">+${pct}%</span></td>
+            <td class="price-up">${numFmt(target)}원</td>
+            <td class="price-up">+${numFmt(profit)}원<span class="sub-val">${qty}주 기준</span></td>
+            <td class="price-keep">${numFmt(trailStop)}원<span class="sub-val">기준대비 ${trailNetPct >= 0 ? '+' : ''}${trailNetPct}%</span></td>
+            <td class="price-sl">${numFmt(baseSl)}원<span class="sub-val">${slStr}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function loadWatchlist() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const arr = JSON.parse(raw);
+        return Array.isArray(arr) ? arr : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveWatchlist(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function formatDate(ts) {
+      const d = new Date(ts);
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      return `${mm}/${dd} ${hh}:${mi}`;
+    }
+
+    function renderWatchlist() {
+      const list = loadWatchlist();
+      const keyword = searchInputEl.value.trim().toLowerCase();
+      const currentName = stockNameEl.value.trim();
+
+      savedCountEl.textContent = list.length;
+
+      const filtered = list.filter(item => item.name.toLowerCase().includes(keyword));
+      if (filtered.length === 0) {
+        savedListEl.innerHTML = `<div class="empty-state">${
+          list.length === 0
+            ? '저장된 종목이 없습니다. 위에서 종목명과 현재가를 입력한 뒤 [종목 저장]을 눌러보세요.'
+            : '검색 결과가 없습니다.'
+        }</div>`;
+        return;
+      }
+
+      savedListEl.innerHTML = filtered.map(item => {
+        const isActive = item.name === currentName;
+        return `
+          <div class="saved-item ${isActive ? 'active' : ''}">
+            <div class="saved-info" data-id="${item.id}">
+              <div class="saved-title">
+                <span class="name">${escapeHtml(item.name)}</span>
+                <span class="saved-sl-tag">손절 -${Number(item.slPct).toFixed(1)}%</span>
+              </div>
+              <div class="saved-meta">
+                기록가 <strong>${numFmt(item.price)}원</strong> · ${item.qty || 1}주 · ${formatDate(item.updatedAt)}
+              </div>
+            </div>
+            <button type="button" class="btn-del" data-del="${item.id}">삭제</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Event bindings
+    [stockNameEl, qtyInputEl, basePriceEl, krxTickEl, slRangeEl].forEach(el => {
+      el.addEventListener('input', () => {
+        renderTable();
+        if (el === stockNameEl) renderWatchlist();
+      });
+    });
+
+    document.querySelectorAll('.btn-step').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const delta = Number(btn.dataset.delta);
+        const cur = Number(basePriceEl.value) || 0;
+        basePriceEl.value = Math.max(1, cur + delta);
+        renderTable();
+      });
+    });
+
+    document.getElementById('slMinus').addEventListener('click', () => {
+      const v = Math.max(0.1, +(parseFloat(slRangeEl.value) - 0.1).toFixed(1));
+      slRangeEl.value = v;
+      renderTable();
+    });
+
+    document.getElementById('slPlus').addEventListener('click', () => {
+      const v = Math.min(5.0, +(parseFloat(slRangeEl.value) + 0.1).toFixed(1));
+      slRangeEl.value = v;
+      renderTable();
+    });
+
+    document.getElementById('saveBtn').addEventListener('click', () => {
+      const name = stockNameEl.value.trim();
+      const price = Math.max(0, Number(basePriceEl.value) || 0);
+      const qty = Math.max(1, Math.floor(Number(qtyInputEl.value) || 1));
+      const slPct = parseFloat(slRangeEl.value) || 1.5;
+      const useTick = krxTickEl.checked;
+
+      if (!name) {
+        showToast('⚠️ 종목명을 입력해 주세요.');
+        stockNameEl.focus();
+        return;
+      }
+      if (price <= 0) {
+        showToast('⚠️ 기준 현재가를 입력해 주세요.');
+        basePriceEl.focus();
+        return;
+      }
+
+      const list = loadWatchlist();
+      const idx = list.findIndex(item => item.name === name);
+
+      if (idx >= 0) {
+        list[idx] = {
+          ...list[idx],
+          price,
+          qty,
+          slPct,
+          useTick,
+          updatedAt: Date.now()
+        };
+        const [updated] = list.splice(idx, 1);
+        list.unshift(updated);
+        saveWatchlist(list);
+        renderWatchlist();
+        showToast(`✅ '${name}' 현재가(${numFmt(price)}원)가 갱신되었습니다.`);
+      } else {
+        if (list.length >= MAX_ITEMS) {
+          showToast('⚠️ 최대 50개까지 저장할 수 있습니다. 기존 종목을 삭제해 주세요.');
+          return;
+        }
+        list.unshift({
+          id: String(Date.now()) + Math.random().toString(36).slice(2, 6),
+          name,
+          price,
+          qty,
+          slPct,
+          useTick,
+          updatedAt: Date.now()
+        });
+        saveWatchlist(list);
+        renderWatchlist();
+        showToast(`💾 '${name}' 저장 완료 (${list.length}/50)`);
+      }
+    });
+
+    savedListEl.addEventListener('click', e => {
+      const delBtn = e.target.closest('[data-del]');
+      if (delBtn) {
+        const id = delBtn.dataset.del;
+        const list = loadWatchlist().filter(item => item.id !== id);
+        saveWatchlist(list);
+        renderWatchlist();
+        showToast('🗑️ 종목이 삭제되었습니다.');
+        return;
+      }
+
+      const infoEl = e.target.closest('[data-id]');
+      if (infoEl) {
+        const id = infoEl.dataset.id;
+        const item = loadWatchlist().find(x => x.id === id);
+        if (!item) return;
+        stockNameEl.value = item.name;
+        basePriceEl.value = item.price;
+        qtyInputEl.value = item.qty || 1;
+        slRangeEl.value = item.slPct || 1.5;
+        krxTickEl.checked = item.useTick !== false;
+        renderTable();
+        renderWatchlist();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast(`📌 '${item.name}' 불러옴 (${numFmt(item.price)}원)`);
+      }
+    });
+
+    searchInputEl.addEventListener('input', renderWatchlist);
+
+    // JSON 백업 / 복원
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const list = loadWatchlist();
+      if (list.length === 0) {
+        showToast('백업할 저장 종목이 없습니다.');
+        return;
+      }
+      const blob = new Blob([JSON.stringify(list, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `stock-watchlist-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('📤 JSON 백업 파일이 다운로드되었습니다.');
+    });
+
+    const importFileEl = document.getElementById('importFile');
+    document.getElementById('importBtn').addEventListener('click', () => importFileEl.click());
+    importFileEl.addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed)) throw new Error('invalid');
+          const trimmed = parsed.slice(0, MAX_ITEMS);
+          saveWatchlist(trimmed);
+          renderWatchlist();
+          showToast(`📥 ${trimmed.length}개 종목을 복원했습니다.`);
+        } catch {
+          showToast('⚠️ 올바른 백업 JSON 파일이 아닙니다.');
+        }
+        importFileEl.value = '';
+      };
+      reader.readAsText(file);
+    });
+
+    // Init
+    renderTable();
+    renderWatchlist();
+  </script>
+</body>
+</html>
